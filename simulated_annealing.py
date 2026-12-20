@@ -612,7 +612,7 @@ class SimulatedAnnealingSolver:
         if self.verbose:
             print(f"\n{'Iter':>7}  {'Temp':>10}  {'CurCost':>12}  "
                   f"{'BestCost':>12}  {'Move':>10}")
-            print("─" * 60)
+            print("-" * 60)
             print(f"{'0':>7}  {T:>10.4f}  {current_cost:>12.4f}  "
                   f"{self.best_energy:>12.4f}  {'NN-start':>10}")
 
@@ -707,7 +707,7 @@ def verify_solution(instance: Dict[str, Any],
                     routes  : Optional[List[List[int]]]) -> None:
     """Print a detailed constraint-by-constraint verification report."""
     print("\nVerification")
-    print("─" * 40)
+    print("-" * 40)
 
     if routes is None:
         print("No solution to verify.")
@@ -826,7 +826,7 @@ def run_all(args, config: SA_Config) -> None:
            f"{'SA Wh':>9} | {'NN Wh':>9} | "
            f"{'Gap%':>7} | {'Feas':>5} | {'Time s':>7} | {'Iters':>7}")
     print(hdr)
-    print("─" * len(hdr))
+    print("-" * len(hdr))
     for r in rows:
         print(f"{r['instance']:>5} | {r['n_customers']:>3} | {r['n_drones']:>3} | "
               f"{r['best_wh']:>9.4f} | {r['nn_wh']:>9.4f} | "

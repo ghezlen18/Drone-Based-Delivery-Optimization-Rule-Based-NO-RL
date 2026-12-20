@@ -697,7 +697,7 @@ class GeneticAlgorithmSolver:
 
         if self.verbose:
             print(f"\n{'Gen':>5}  {'Best (Wh)':>12}  {'AvgFit':>12}  {'Feasible':>8}")
-            print("─" * 45)
+            print("-" * 45)
             self._print_gen(0, fitnesses)
 
         # ── 2. Evolution loop ────────────────────────────────────────────
@@ -817,7 +817,7 @@ class GeneticAlgorithmSolver:
 def verify_solution(instance: Dict[str, Any],
                     routes  : Optional[List[List[int]]]) -> None:
     print("\nVerification")
-    print("─" * 40)
+    print("-" * 40)
 
     if routes is None:
         print("No solution to verify.")
@@ -926,7 +926,7 @@ def run_all(args, config: GA_Config) -> None:
     print("\n\nSUMMARY — Genetic Algorithm")
     hdr = f"{'Name':>5} | {'n':>3} | {'k':>3} | {'GA Wh':>9} | {'NN Wh':>9} | {'Gap%':>7} | {'Feas':>5} | {'Time s':>7}"
     print(hdr)
-    print("─" * len(hdr))
+    print("-" * len(hdr))
     for r in rows:
         print(f"{r['instance']:>5} | {r['n_customers']:>3} | {r['n_drones']:>3} | "
               f"{r['best_wh']:>9.4f} | {r['nn_wh']:>9.4f} | "
