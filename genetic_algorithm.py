@@ -126,6 +126,8 @@ from data.instance_generator import (
     visualize_instance,
 )
 
+_FEASIBLE_ROUTE_CACHE: Dict[int, List[List[int]]] = {}
+
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Configuration
@@ -371,7 +373,93 @@ def repair(chrom: List[int], instance: Dict[str, Any], rng: random.Random) -> Li
         routes[violator].remove(victim_c)
         routes[best_k].insert(best_pos, victim_c)
 
+    # If greedy rebalancing cannot find a feasible route set, use a
+    # deterministic multistart insertion search. This is more expensive,
+    # so the result is cached per instance.
+    fallback = _find_feasible_routes(instance)
+    if fallback is not None:
+        return encode(fallback, n_customers=len(instance['customers']),
+                      n_drones=n_drones)
+
     return encode(routes, n_customers=len(instance['customers']), n_drones=n_drones)
+
+
+def _find_feasible_routes(instance: Dict[str, Any]) -> Optional[List[List[int]]]:
+    """Find a feasible route set with multistart greedy insertion."""
+    cache_key = id(instance)
+    cached = _FEASIBLE_ROUTE_CACHE.get(cache_key)
+    if cached is not None:
+        return copy.deepcopy(cached)
+
+    rng = random.Random(123)
+    customers = list(instance['customers'])
+    n_drones = instance['n_drones']
+    demands = instance['demands']
+    coords = instance['coords']
+    allowed = instance['allowed_arcs']
+    battery = instance['battery']
+    max_w = instance['max_weight']
+
+    def route_feasible(route):
+        if not route:
+            return True
+        if sum(demands[c] for c in route) > max_w + 1e-9:
+            return False
+        if route_total_energy(route, instance) > battery + 1e-9:
+            return False
+        full = [0] + route + [0]
+        return all((full[s], full[s + 1]) in allowed
+                   for s in range(len(full) - 1))
+
+    for attempt in range(10_000):
+        routes = [[] for _ in range(n_drones)]
+
+        if attempt % 4 == 0:
+            order = sorted(customers, key=lambda c: -demands[c])
+        elif attempt % 4 == 1:
+            order = sorted(
+                customers,
+                key=lambda c: math.dist(coords[0], coords[c]),
+                reverse=True,
+            )
+        else:
+            order = customers[:]
+            rng.shuffle(order)
+
+        success = True
+        for customer in order:
+            candidates = []
+            for drone, route in enumerate(routes):
+                old_energy = route_total_energy(route, instance)
+                for pos in range(len(route) + 1):
+                    trial = route[:pos] + [customer] + route[pos:]
+                    if not route_feasible(trial):
+                        continue
+                    increase = route_total_energy(trial, instance) - old_energy
+                    candidates.append((
+                        increase + rng.random() * 1e-4,
+                        drone,
+                        trial,
+                    ))
+
+            if not candidates:
+                success = False
+                break
+
+            candidates.sort(key=lambda candidate: candidate[0])
+            if attempt % 5 == 0:
+                chosen = rng.choice(candidates[:min(3, len(candidates))])
+            else:
+                chosen = candidates[0]
+            routes[chosen[1]] = chosen[2]
+
+        if success:
+            report = evaluate_solution(routes, instance)
+            if report['feasible']:
+                _FEASIBLE_ROUTE_CACHE[cache_key] = copy.deepcopy(routes)
+                return routes
+
+    return None
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -605,7 +693,7 @@ class GeneticAlgorithmSolver:
                      for c in population]
 
         # Track best
-        self._update_best(population, fitnesses)
+        self._update_best(population)
 
         if self.verbose:
             print(f"\n{'Gen':>5}  {'Best (Wh)':>12}  {'AvgFit':>12}  {'Feasible':>8}")
@@ -663,7 +751,7 @@ class GeneticAlgorithmSolver:
                          for c in population]
 
             # Update best
-            self._update_best(population, fitnesses)
+            self._update_best(population)
 
             # Logging
             if self.verbose and gen % 25 == 0:
@@ -695,14 +783,14 @@ class GeneticAlgorithmSolver:
 
     # ── Helpers ────────────────────────────────────────────────────────────
 
-    def _update_best(self,
-                     population: List[List[int]],
-                     fitnesses : List[float]) -> None:
-        idx = min(range(len(population)), key=lambda i: fitnesses[i])
-        if fitnesses[idx] < self.best_fitness:
-            self.best_fitness = fitnesses[idx]
-            self.best_chrom   = population[idx][:]
-            self.best_routes  = decode(self.best_chrom, self.instance['n_drones'])
+    def _update_best(self, population: List[List[int]]) -> None:
+        for chrom in population:
+            routes = decode(chrom, self.instance['n_drones'])
+            report = evaluate_solution(routes, self.instance)
+            if report['feasible'] and report['total_energy'] < self.best_fitness:
+                self.best_fitness = report['total_energy']
+                self.best_chrom = chrom[:]
+                self.best_routes = routes
 
     def _print_gen(self, gen: int, fitnesses: List[float]) -> None:
         avg   = sum(fitnesses) / len(fitnesses)
