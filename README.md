@@ -1,6 +1,8 @@
-# Drone-Based Delivery Optimization
+# Drone-Based Delivery Optimization — Rule-Based (NO RL)
 
 This project solves a drone delivery routing problem with multiple drones.
+It uses deterministic and heuristic rule-based optimization methods; it does
+not use reinforcement learning (RL).
 The objective is to minimize total energy consumption while ensuring every
 customer is served exactly once and all routes satisfy payload, battery,
 no-fly-zone, and collision-separation constraints.
