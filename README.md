@@ -46,15 +46,19 @@ The shared MILP formulation is in `shared/formulation.py`.
 ```text
 data/
   instance_generator.py       Instance generation and visualization
+  I01.json ... I10.json       Committed benchmark instances
 shared/
   formulation.py              PuLP MILP formulation
   utils.py                    Energy, feasibility, and collision utilities
+tests/
+  test_project.py             Focused regression tests
 results/
   sa_results.csv              Example simulated-annealing results
 branch_and_bound.py           Branch-and-bound solver
 genetic_algorithm.py          Genetic-algorithm solver
 simulated_annealing.py        Simulated-annealing solver
 ga_results.csv                Example genetic-algorithm results
+requirements.txt              Pinned runtime dependencies
 ```
 
 ## Requirements
@@ -64,11 +68,14 @@ ga_results.csv                Example genetic-algorithm results
 - Matplotlib
 - PuLP
 
-Install the dependencies:
+Install the pinned dependencies:
 
 ```bash
-python -m pip install numpy matplotlib pulp
+python -m pip install -r requirements.txt
 ```
+
+The requirements pin `pulp<4` because the branch-and-bound solver uses the
+`PULP_CBC_CMD` API available in PuLP 3.x.
 
 ## Usage
 
@@ -95,7 +102,26 @@ python genetic_algorithm.py --all --csv results/ga_results.csv
 python simulated_annealing.py --all --csv results/sa_results.csv
 ```
 
+The ten benchmark instances are also committed as JSON files under `data/`.
+Regenerate them with:
+
+```bash
+python -c "from data.instance_generator import generate_all_instances, instance_to_json; instances=generate_all_instances(verbose=False); [instance_to_json(inst, f'data/{name}.json') for name,inst in instances.items()]"
+```
+
 Use `--help` with any solver for its complete command-line options.
+
+## Testing
+
+Run the focused regression suite:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The tests cover dynamic-payload energy, feasible-incumbent tracking, I07 GA
+repair, JSON round-trip serialization, collision-report semantics, and
+Windows `cp1252` console compatibility.
 
 ## Output
 
@@ -103,3 +129,7 @@ Solvers report the best feasible route assignment, total energy in Wh,
 constraint violations, runtime, and comparison with the nearest-neighbor
 reference solution. Plotting can visualize customer locations, no-fly zones,
 and drone routes.
+
+Collision separation is reported as a post-solution safety metric. It does
+not change the optimization feasibility result, matching the report's
+post-solution collision-check design.
