@@ -35,10 +35,15 @@ import numpy as np
 import json
 import os
 import math
+import sys
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 
-from utils import euclidean, route_total_energy
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
+from shared.utils import euclidean, route_total_energy
 
 ### helper functions
 
