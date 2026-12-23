@@ -149,7 +149,7 @@ class ConsoleTests(unittest.TestCase):
             cwd=ROOT,
             env=env,
             capture_output=True,
-            text=True,
+            encoding='cp1252',
             check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
