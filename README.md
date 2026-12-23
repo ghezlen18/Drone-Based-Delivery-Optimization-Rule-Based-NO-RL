@@ -135,3 +135,7 @@ and drone routes.
 Collision separation is reported as a post-solution safety metric. It does
 not change the optimization feasibility result, matching the report's
 post-solution collision-check design.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
